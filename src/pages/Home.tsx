@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import Modal from '../components/Modal';
 import VisitManager from './VisitManager';
+import useLocalStorage from '../hooks/useLocalStorage'; // Importe o hook
 
 // Usar a mesma interface do VisitManager
 interface VisitForm {
@@ -245,7 +246,7 @@ const EmptyState = styled.p`
 `;
 
 const Home: React.FC = () => {
-  const [visits, setVisits] = useState<Visit[]>([]);
+  const [visits, setVisits] = useLocalStorage<Visit[]>('visits', []);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingVisit, setEditingVisit] = useState<Visit | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -382,13 +383,6 @@ const Home: React.FC = () => {
     setModalOpen(true);
   };
 
-  // Função para marcar visita como concluída
-  const handleCompleteVisit = (visitToComplete: Visit) => {
-    setVisits(prev => prev.map(visit => 
-      visit === visitToComplete ? { ...visit, status: 'concluida' } : visit
-    ));
-  };
-
   // Função para adicionar nova visita
   const handleAddVisit = (visit: Visit) => {
     // Validação adicional no backend (redundante por segurança)
@@ -424,11 +418,42 @@ const Home: React.FC = () => {
     setIsEditing(false);
   };
 
+  // Função para marcar visita como concluída
+  const handleCompleteVisit = (visitToComplete: Visit) => {
+    setVisits(prev => prev.map(visit => 
+      visit === visitToComplete ? { ...visit, status: 'concluida' } : visit
+    ));
+  };
+
+  // Adicione este botão no Header do Home.tsx
+  const ClearButton = styled.button`
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-left: 10px;
+
+    &:hover {
+      background-color: #c82333;
+    }
+  `;
+
   return (
     <Container>
       <Header>
         <Title>Gerenciamento de Visitas</Title>
         <AddButton onClick={() => setModalOpen(true)}>Nova Visita</AddButton>
+        <ClearButton onClick={() => {
+          if (window.confirm('Tem certeza que deseja limpar todos os dados?')) {
+            setVisits([]);
+            localStorage.removeItem('visits');
+          }
+        }}>
+          Limpar Dados
+        </ClearButton>
       </Header>
 
       {groupedVisits.length > 0 ? (
